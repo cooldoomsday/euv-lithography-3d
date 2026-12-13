@@ -1,0 +1,10 @@
+.DS_Store
+*.mp4
+*.m4a
+*.mov
+*.wav
+*.mp3
+*.log
+.env*
+node_modules/
+verify/
