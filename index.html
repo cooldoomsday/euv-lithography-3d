@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EUV 光刻与芯片制造流程 · 3D 交互模拟</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="aspect-16-9">
+  <div id="stage-shell">
+    <!-- 3D Viewport -->
+    <div id="canvas-wrap">
+      <canvas id="webgl-canvas"></canvas>
+      <div id="labels-layer"></div>
+
+      <!-- Top Left Header -->
+      <header class="hud-header">
+        <div class="hud-badge">半导体物理与微纳制造 · 3nm EUV 工艺</div>
+        <h1>EUV 光刻与芯片制造流程</h1>
+        <p class="hud-sub">涂胶 · 极紫外光源 · 反射曝光 · 显影 · 刻蚀 · 离子注入</p>
+        <div class="hud-hint">左键旋转 · 滚轮缩放 · 右键平移 · 点击设备切换工段</div>
+      </header>
+
+      <!-- Aspect Ratio & Auto-Tour Bar (Top Center-Left) -->
+      <div class="top-tools">
+        <button id="btn-demo" class="tool-pill primary" title="自动运镜演示（适合抖音录屏）">▶ 抖音自动演示</button>
+        <div class="aspect-group" title="切换录屏画幅">
+          <button class="aspect-btn active" data-aspect="16-9">16:9</button>
+          <button class="aspect-btn" data-aspect="4-3">4:3</button>
+          <button class="aspect-btn" data-aspect="9-16">9:16</button>
+        </div>
+      </div>
+
+      <!-- Top Banner for Auto-Tour Caption / Alarm -->
+      <div id="tour-caption" class="tour-caption hidden">
+        <span class="tour-step-tag" id="tour-step-tag">HOOK</span>
+        <span id="tour-caption-text">拖动曝光剂量，看看 3nm 晶圆如何瞬间报废</span>
+      </div>
+
+      <!-- Microscopic Process Inset (Bottom Left, Reference Style) -->
+      <aside id="micro-card" class="micro-card">
+        <div class="micro-head">
+          <span class="micro-dot"></span>
+          <span id="micro-title">微观过程 · 光刻胶极紫外曝光</span>
+          <span id="micro-scale" class="micro-scale">比例尺 10 nm</span>
+        </div>
+        <canvas id="micro-canvas" width="340" height="190"></canvas>
+        <div id="micro-legend" class="micro-legend">13.5nm 光子激发光酸 → 聚合物断键 → 纳米图形转移</div>
+      </aside>
+
+      <!-- Wafer Yield Mini Map (Appears in Scanner / Implanter / Overview) -->
+      <div id="wafer-map-card" class="wafer-map-card">
+        <div class="wafer-map-head">
+          <span>300mm 晶圆良率分布</span>
+          <strong id="wafer-die-count">96.8%</strong>
+        </div>
+        <canvas id="wafer-canvas" width="116" height="116"></canvas>
+      </div>
+    </div>
+
+    <!-- Right Knowledge & Control Panel -->
+    <aside class="knowledge-panel" id="knowledge-panel">
+      <div class="panel-header">
+        <div class="panel-kicker">知识面板</div>
+        <div class="panel-station" id="panel-station-name">◎ 晶圆曝光机</div>
+      </div>
+
+      <!-- Real-time 3-KPI Telemetry Bar -->
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">曝光剂量</div>
+          <div class="kpi-val" id="kpi-dose">36 <small>mJ/cm²</small></div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">线宽 CD</div>
+          <div class="kpi-val" id="kpi-cd">3.0 <small>nm</small></div>
+        </div>
+        <div class="kpi-box kpi-yield" id="kpi-yield-box">
+          <div class="kpi-label">晶圆良率</div>
+          <div class="kpi-val" id="kpi-yield">96.8<small>%</small></div>
+        </div>
+      </div>
+
+      <!-- Status & Alarm Box -->
+      <div class="status-card" id="status-card">
+        <div class="status-row">
+          <span class="status-title" id="station-subtitle">EUV 步进扫描曝光</span>
+          <span class="status-pill running" id="status-pill">运行中</span>
+        </div>
+        <p class="status-desc" id="station-desc"></p>
+      </div>
+
+      <div class="alert-card hidden" id="alert-card">
+        <div class="alert-title" id="alert-title">⚠ 工艺窗口失控 · 良率暴跌</div>
+        <div class="alert-body" id="alert-body"></div>
+      </div>
+
+      <!-- Parameter Controls -->
+      <div class="control-section">
+        <div class="section-title">调节与运行</div>
+        <div id="controls-container"></div>
+        <div class="action-row">
+          <button id="btn-toggle-run" class="btn-run">⏸ 暂停产线</button>
+          <button id="btn-trigger-fault" class="btn-fault" title="一键演示极限故障">⚡ 极限过曝测试</button>
+        </div>
+      </div>
+
+      <!-- Key Physics / Equations -->
+      <div class="formula-section">
+        <div class="section-title">核心物理公式与工艺参数</div>
+        <div id="formula-box" class="formula-box"></div>
+      </div>
+    </aside>
+
+    <!-- Bottom Stage Navigation Bar -->
+    <nav class="bottom-nav" id="bottom-nav">
+      <div class="nav-group">
+        <button class="nav-btn" data-stage="overview">全景</button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-group-label">前道</span>
+        <button class="nav-btn" data-stage="coater">涂胶旋涂</button>
+        <button class="nav-btn" data-stage="source">EUV光源</button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-group-label">曝光</span>
+        <button class="nav-btn" data-stage="optics">反射镜组</button>
+        <button class="nav-btn active" data-stage="scanner">晶圆曝光</button>
+      </div>
+      <div class="nav-group">
+        <span class="nav-group-label">成膜刻蚀</span>
+        <button class="nav-btn" data-stage="developer">显影烘烤</button>
+        <button class="nav-btn" data-stage="etcher">等离子刻蚀</button>
+        <button class="nav-btn" data-stage="implanter">离子注入</button>
+      </div>
+      <div class="nav-utils">
+        <button id="btn-sfx" class="util-btn active" title="开关拟真音效">🔊 音效</button>
+        <button id="btn-reset" class="util-btn" title="重置全部参数">↺ 重置</button>
+        <button id="btn-fullscreen" class="util-btn" title="全屏显示">⛶ 全屏</button>
+      </div>
+    </nav>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
